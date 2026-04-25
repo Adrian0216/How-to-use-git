@@ -1,180 +1,431 @@
-from weasyprint import HTML
-
-# Define the HTML content for the Git Snippets PDF
-html_content = """
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Git & GitHub Mastery: Interactive Explorer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        warmbg: '#FAF9F6',
+                        warmcard: '#FFFFFF',
+                        warmtext: '#2D3748',
+                        warmmuted: '#718096',
+                        accentblue: '#3182CE',
+                        accentorange: '#DD6B20',
+                        accentgreen: '#38A169',
+                        accentred: '#E53E3E'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
     <style>
-        @page {
-            size: A4;
-            margin: 20mm;
-            background-color: #ffffff;
+        body { background-color: #FAF9F6; color: #2D3748; }
+        .tab-active { border-bottom: 2px solid #3182CE; color: #3182CE; font-weight: 600; }
+        .tab-inactive { color: #718096; }
+        .tab-inactive:hover { color: #2D3748; }
+        
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 450px;
+            max-height: 500px;
         }
-        body {
-            font-family: 'Segoe UI', Arial, sans-serif;
-            color: #2c3e50;
-            line-height: 1.6;
-            margin: 0;
-            padding: 0;
-        }
-        .header {
-            border-bottom: 3px solid #24292e;
-            padding-bottom: 10px;
-            margin-bottom: 30px;
-        }
-        .header h1 {
-            margin: 0;
-            color: #24292e;
-            font-size: 24pt;
-        }
-        .header p {
-            margin: 5px 0 0;
-            font-size: 11pt;
-            color: #586069;
-        }
-        .section {
-            margin-bottom: 25px;
-        }
-        h2 {
-            font-size: 16pt;
-            color: #0366d6;
-            border-left: 5px solid #0366d6;
-            padding-left: 10px;
-            margin-bottom: 15px;
-        }
-        .snippet-box {
-            background-color: #f6f8fa;
-            border: 1px solid #d1d5da;
-            border-radius: 6px;
-            padding: 15px;
-            margin-bottom: 10px;
-            page-break-inside: avoid;
-        }
-        .command {
-            font-family: 'Consolas', 'Monaco', monospace;
-            font-size: 10.5pt;
-            color: #d73a49;
-            font-weight: bold;
-            display: block;
-            margin-bottom: 8px;
-        }
-        .description {
-            font-size: 10pt;
-            color: #24292e;
-        }
-        .note {
-            font-size: 9pt;
-            font-style: italic;
-            color: #6a737d;
-            margin-top: 5px;
-        }
-        .highlight-box {
-            background-color: #e1f5fe;
-            border-radius: 6px;
-            padding: 12px;
-            font-size: 10pt;
-            border: 1px solid #b3e5fc;
-            margin-top: 20px;
-        }
+        
+        .flow-node { transition: all 0.2s ease-in-out; }
+        .flow-node:hover { transform: translateY(-2px); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); cursor: pointer; }
+        .flow-active { border: 2px solid #3182CE; background-color: #EBF8FF; }
     </style>
 </head>
-<body>
-    <div class="header">
-        <h1>Git CMD Code Snippets</h1>
-        <p>Project: HtmlProcessor • User: Adrian0216</p>
-    </div>
+<body class="font-sans antialiased min-h-screen flex flex-col">
 
-    <div class="section">
-        <h2>1. Initial Identity Setup</h2>
-        <div class="snippet-box">
-            <span class="command">git config --global user.name "Adrian Cabornay"</span>
-            <span class="command">git config --global user.email "your-email@example.com"</span>
-            <div class="description">Required once per machine to identify who is making the code changes.</div>
-        </div>
-    </div>
+    <!-- Chosen Palette: Warm Neutrals & Subtle Accents (Off-white, Slate, Blue, Orange, Green) -->
+    <!-- Application Structure Plan: The SPA uses a tabbed dashboard architecture to separate conceptual learning from practical application. Section 1 (Interactive Flow) maps commands to the physical Git architecture (Working Directory -> Remote) because visualizing spatial movement is the best way to understand Git. Section 2 (Command Explorer) acts as a searchable, filterable glossary for quick retrieval of Basic and Pro commands. Section 3 (Risk Matrix) visualizes commands on a scatter plot of Frequency vs. Risk, helping users quickly identify dangerous commands (like rebase or reset --hard) vs safe daily commands. -->
+    <!-- Visualization & Content Choices: 1. Architecture Map -> Goal: Organize/Relationships -> Method: Interactive HTML/CSS flexbox nodes. Justification: Shows data movement physically; clicking filters the glossary below. 2. Command Explorer -> Goal: Inform/Organize -> Method: Dynamic Grid with JS filtering. Justification: Rapid lookup. 3. Risk Matrix -> Goal: Compare/Relationships -> Method: Chart.js Scatter Plot. Justification: Instantly visually separates high-risk pro commands from safe daily habits. NO SVG/Mermaid used. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
 
-    <div class="section">
-        <h2>2. Creating the Repository</h2>
-        <div class="snippet-box">
-            <span class="command">git init</span>
-            <div class="description">Run inside D:\\Adrian Files\\...\\HtmlProcessor to start tracking the folder.</div>
+    <header class="bg-warmcard shadow-sm border-b border-gray-200 pt-8 pb-4 px-4 sm:px-8">
+        <div class="max-w-6xl mx-auto">
+            <h1 class="text-3xl font-bold text-warmtext mb-2">Git & GitHub Mastery Explorer</h1>
+            <p class="text-warmmuted text-lg max-w-3xl">An interactive guide to standard and professional Git commands. Explore how data moves, search for specific actions, and understand the risk profile of advanced operations.</p>
+            
+            <nav class="flex space-x-6 mt-8 border-b border-gray-200" id="main-nav">
+                <button class="pb-3 px-1 tab-active" data-target="section-flow">Workflow Architecture</button>
+                <button class="pb-3 px-1 tab-inactive" data-target="section-explorer">Command Explorer</button>
+                <button class="pb-3 px-1 tab-inactive" data-target="section-risk">Risk & Usage Matrix</button>
+            </nav>
         </div>
-        <div class="snippet-box">
-            <span class="command">git status</span>
-            <div class="description">Checks the state of your files (Red = Unsaved, Green = Staged).</div>
-        </div>
-    </div>
+    </header>
 
-    <div class="section">
-        <h2>3. The Development Loop (Save Cycle)</h2>
-        <div class="snippet-box">
-            <span class="command">git add .</span>
-            <div class="description">Stages all changes, including new files and deletions (like README.txt).</div>
-        </div>
-        <div class="snippet-box">
-            <span class="command">git commit -m "v1.0.1"</span>
-            <div class="description">Records the staged changes into the local history with a version label.</div>
-        </div>
-        <div class="snippet-box">
-            <span class="command">git diff</span>
-            <div class="description">Shows exactly which lines of Python code were added (+) or removed (-).</div>
-        </div>
-        <div class="snippet-box">
-            <span class="command">git log --oneline</span>
-            <div class="description">Views your timeline of "snapshots" (commits).</div>
-        </div>
-    </div>
+    <main class="flex-grow p-4 sm:p-8 max-w-6xl mx-auto w-full">
 
-    <div class="section">
-        <h2>4. GitHub Integration</h2>
-        <div class="snippet-box">
-            <span class="command">git remote add origin https://github.com/Adrian0216/HtmlProcessor.git</span>
-            <div class="description">Links your local folder to your online GitHub repository.</div>
-        </div>
-        <div class="snippet-box">
-            <span class="command">git branch -M main</span>
-            <div class="description">Renames the local branch 'master' to 'main' to match GitHub.</div>
-        </div>
-        <div class="snippet-box">
-            <span class="command">git push -u origin main</span>
-            <div class="description">Uploads your local code to GitHub for the first time.</div>
-        </div>
-    </div>
+        <section id="section-flow" class="block">
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold mb-3">Interactive Git Architecture</h2>
+                <p class="text-warmmuted leading-relaxed">
+                    This section illustrates the four fundamental areas of a Git repository. Understanding these areas is crucial for mastering Git. 
+                    <strong>Click on any of the four areas below</strong> to dynamically filter the Command Explorer and see exactly which commands interact with that specific stage of your workflow.
+                </p>
+            </div>
 
-    <div class="section">
-        <h2>5. Handling "Rejected" Pushes</h2>
-        <div class="snippet-box">
-            <span class="command">git pull origin main --rebase</span>
-            <div class="description">Fixes the "fetch first" error by downloading online files and putting your code on top.</div>
-            <div class="note">Note: Must have a clean 'git status' (all changes committed) before running this.</div>
-        </div>
-    </div>
+            <div class="bg-warmcard p-6 rounded-lg shadow-sm border border-gray-200 mb-8">
+                <div class="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0 md:space-x-4">
+                    
+                    <div class="flow-node bg-gray-50 border border-gray-300 rounded-lg p-4 w-full md:w-1/4 text-center" data-filter="workspace">
+                        <div class="text-3xl mb-2">&#128193;</div>
+                        <h3 class="font-bold text-lg">Working Directory</h3>
+                        <p class="text-sm text-warmmuted mt-1">Your actual files on disk.</p>
+                    </div>
 
-    <div class="section">
-        <h2>6. Useful Shortcuts</h2>
-        <div class="snippet-box">
-            <span class="command">git commit -am "Quick update"</span>
-            <div class="description">Shortcut to stage and commit modified files in one command.</div>
-        </div>
-        <div class="snippet-box">
-            <span class="command">git restore HtmlProcessor.py</span>
-            <div class="description">Discards your current unsaved changes and resets the file to the last save.</div>
-        </div>
-    </div>
+                    <div class="hidden md:block text-2xl text-gray-400">&#8594;</div>
+                    <div class="md:hidden text-2xl text-gray-400">&#8595;</div>
 
-    <div class="highlight-box">
-        <strong>Final Workflow:</strong> After coding, simply run: <br>
-        <code>git add .</code> &rarr; <code>git commit -m "message"</code> &rarr; <code>git push</code>
-    </div>
+                    <div class="flow-node bg-gray-50 border border-gray-300 rounded-lg p-4 w-full md:w-1/4 text-center" data-filter="staging">
+                        <div class="text-3xl mb-2">&#128221;</div>
+                        <h3 class="font-bold text-lg">Staging Area</h3>
+                        <p class="text-sm text-warmmuted mt-1">Index of proposed next commit.</p>
+                    </div>
 
+                    <div class="hidden md:block text-2xl text-gray-400">&#8594;</div>
+                    <div class="md:hidden text-2xl text-gray-400">&#8595;</div>
+
+                    <div class="flow-node bg-gray-50 border border-gray-300 rounded-lg p-4 w-full md:w-1/4 text-center" data-filter="local">
+                        <div class="text-3xl mb-2">&#128451;</div>
+                        <h3 class="font-bold text-lg">Local Repo</h3>
+                        <p class="text-sm text-warmmuted mt-1">Saved history on your machine.</p>
+                    </div>
+
+                    <div class="hidden md:block text-2xl text-gray-400">&#8596;</div>
+                    <div class="md:hidden text-2xl text-gray-400">&#8597;</div>
+
+                    <div class="flow-node bg-gray-50 border border-gray-300 rounded-lg p-4 w-full md:w-1/4 text-center" data-filter="remote">
+                        <div class="text-3xl mb-2">&#9729;</div>
+                        <h3 class="font-bold text-lg">Remote Repo</h3>
+                        <p class="text-sm text-warmmuted mt-1">GitHub server storage.</p>
+                    </div>
+
+                </div>
+                <div class="mt-6 p-4 bg-blue-50 text-blue-800 rounded text-sm text-center font-medium" id="flow-indicator">
+                    Select an area above to view its specific commands.
+                </div>
+            </div>
+            
+            <div id="flow-results-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            </div>
+        </section>
+
+        <section id="section-explorer" class="hidden">
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold mb-3">Comprehensive Command Library</h2>
+                <p class="text-warmmuted leading-relaxed">
+                    Search and filter through essential and professional-grade Git commands. This library provides practical usage examples, explains the underlying mechanisms, and categorizes tools by their complexity and purpose to help you find the right command quickly.
+                </p>
+            </div>
+
+            <div class="bg-warmcard p-4 rounded-lg shadow-sm border border-gray-200 mb-6 flex flex-col md:flex-row gap-4 justify-between items-center">
+                <div class="w-full md:w-1/3">
+                    <input type="text" id="searchInput" placeholder="Search commands (e.g., rebase, branch)..." class="w-full px-4 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-accentblue focus:border-transparent">
+                </div>
+                <div class="flex flex-wrap gap-2 w-full md:w-auto">
+                    <button class="filter-btn px-4 py-2 bg-gray-800 text-white rounded text-sm font-medium" data-level="all">All Levels</button>
+                    <button class="filter-btn px-4 py-2 bg-gray-200 text-gray-700 hover:bg-gray-300 rounded text-sm font-medium transition" data-level="Basic">Basic</button>
+                    <button class="filter-btn px-4 py-2 bg-gray-200 text-gray-700 hover:bg-gray-300 rounded text-sm font-medium transition" data-level="Intermediate">Intermediate</button>
+                    <button class="filter-btn px-4 py-2 bg-gray-200 text-gray-700 hover:bg-gray-300 rounded text-sm font-medium transition" data-level="Pro">Pro</button>
+                </div>
+            </div>
+
+            <div id="full-explorer-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            </div>
+            
+            <div id="no-results" class="hidden text-center py-12 text-warmmuted">
+                <div class="text-4xl mb-2">&#128269;</div>
+                <p>No commands found matching your criteria.</p>
+            </div>
+        </section>
+
+        <section id="section-risk" class="hidden">
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold mb-3">Risk vs. Usage Matrix</h2>
+                <p class="text-warmmuted leading-relaxed">
+                    Not all Git commands are created equal. This visualization plots commands based on how frequently they are used versus the potential risk of data loss or history alteration. High-risk commands (top right) should be used with caution and require a deep understanding of Git's inner workings.
+                </p>
+            </div>
+
+            <div class="bg-warmcard p-6 rounded-lg shadow-sm border border-gray-200">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="font-bold text-lg">Command Safety Analysis</h3>
+                    <div class="flex gap-4 text-sm">
+                        <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-green-500 mr-2"></span> Basic/Safe</span>
+                        <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-orange-500 mr-2"></span> Pro/Destructive</span>
+                    </div>
+                </div>
+                
+                <div class="chart-container">
+                    <canvas id="riskChart"></canvas>
+                </div>
+                
+                <div class="mt-6 bg-yellow-50 border border-yellow-200 p-4 rounded text-sm text-yellow-800">
+                    <strong>&#9888; Pro Tip:</strong> Before executing commands in the upper half of the graph (like <code>git reset --hard</code> or <code>git push --force</code>), always ensure your current state is safely stashed or committed to a backup branch.
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-warmcard border-t border-gray-200 py-6 mt-12">
+        <div class="max-w-6xl mx-auto px-4 text-center text-warmmuted text-sm">
+            <p>Git & GitHub Mastery Explorer. Data structure designed for educational exploration.</p>
+        </div>
+    </footer>
+
+    <script>
+        const commands = [
+            { id: 1, cmd: "git init", desc: "Initializes a new Git repository in the current directory.", level: "Basic", stage: "workspace", risk: 1, freq: 2, tags: "start, new, setup" },
+            { id: 2, cmd: "git clone [url]", desc: "Downloads a repository from GitHub to your local machine.", level: "Basic", stage: "remote", risk: 1, freq: 3, tags: "download, github, copy" },
+            { id: 3, cmd: "git status", desc: "Shows the status of changes as untracked, modified, or staged.", level: "Basic", stage: "workspace", risk: 1, freq: 10, tags: "check, view, state" },
+            { id: 4, cmd: "git add [file]", desc: "Moves changes from the working directory to the staging area.", level: "Basic", stage: "staging", risk: 1, freq: 9, tags: "stage, track, include" },
+            { id: 5, cmd: "git commit -m", desc: "Takes a snapshot of the staging area and saves it to the local repo.", level: "Basic", stage: "local", risk: 2, freq: 9, tags: "save, snapshot, message" },
+            { id: 6, cmd: "git push", desc: "Uploads local branch commits to the remote repository (GitHub).", level: "Basic", stage: "remote", risk: 3, freq: 8, tags: "upload, share, remote" },
+            { id: 7, cmd: "git pull", desc: "Fetches and merges changes from the remote server to your local workspace.", level: "Intermediate", stage: "remote", risk: 4, freq: 8, tags: "download, update, merge" },
+            { id: 8, cmd: "git fetch", desc: "Downloads remote changes without merging them into your local files. (Safe Pull)", level: "Intermediate", stage: "remote", risk: 1, freq: 6, tags: "download, safe, check" },
+            { id: 9, cmd: "git branch", desc: "Lists, creates, or deletes branches.", level: "Basic", stage: "local", risk: 2, freq: 7, tags: "list, isolate, feature" },
+            { id: 10, cmd: "git checkout / switch", desc: "Switches to a different branch or restores working tree files.", level: "Basic", stage: "workspace", risk: 3, freq: 8, tags: "move, change, branch" },
+            { id: 11, cmd: "git merge [branch]", desc: "Combines a specified branch's history into the current branch.", level: "Intermediate", stage: "local", risk: 5, freq: 6, tags: "combine, join, integrate" },
+            { id: 12, cmd: "git stash", desc: "Temporarily shelves uncommitted changes so you can work on something else.", level: "Intermediate", stage: "workspace", risk: 2, freq: 5, tags: "hide, save, temporary" },
+            { id: 13, cmd: "git rebase", desc: "Rewrites commit history by moving a sequence of commits to a new base.", level: "Pro", stage: "local", risk: 8, freq: 4, tags: "rewrite, clean, history" },
+            { id: 14, cmd: "git rebase -i", desc: "Interactive rebase. Allows squashing, editing, or deleting previous commits.", level: "Pro", stage: "local", risk: 9, freq: 3, tags: "squash, edit, rewrite" },
+            { id: 15, cmd: "git cherry-pick", desc: "Applies the changes introduced by an existing commit to the current branch.", level: "Pro", stage: "local", risk: 6, freq: 3, tags: "copy, select, apply" },
+            { id: 16, cmd: "git reset --soft", desc: "Undoes a commit but keeps the files in the staging area.", level: "Pro", stage: "staging", risk: 4, freq: 3, tags: "undo, keep, uncommit" },
+            { id: 17, cmd: "git reset --hard", desc: "DANGEROUS. Destroys uncommitted changes and resets to a previous commit.", level: "Pro", stage: "workspace", risk: 10, freq: 2, tags: "destroy, undo, wipe" },
+            { id: 18, cmd: "git reflog", desc: "A diary of all head movements. Your ultimate safety net for recovering lost commits.", level: "Pro", stage: "local", risk: 1, freq: 2, tags: "recover, diary, rescue" },
+            { id: 19, cmd: "git push --force", desc: "Overwrites the remote repository with your local history. Dangerous if shared.", level: "Pro", stage: "remote", risk: 9, freq: 2, tags: "overwrite, danger, remote" },
+            { id: 20, cmd: "git commit --amend", desc: "Modifies the most recent commit (changing the message or adding forgotten files).", level: "Intermediate", stage: "local", risk: 4, freq: 5, tags: "fix, modify, recent" }
+        ];
+
+        let currentActiveTab = 'section-flow';
+        let currentLevelFilter = 'all';
+        let riskChartInstance = null;
+
+        function getLevelColor(level) {
+            if(level === 'Basic') return 'bg-green-100 text-green-800 border-green-200';
+            if(level === 'Intermediate') return 'bg-blue-100 text-blue-800 border-blue-200';
+            return 'bg-orange-100 text-orange-800 border-orange-200';
+        }
+
+        function createCommandCard(cmd) {
+            return `
+                <div class="bg-warmcard rounded-lg border border-gray-200 p-5 shadow-sm hover:shadow-md transition flex flex-col h-full">
+                    <div class="flex justify-between items-start mb-3">
+                        <code class="text-accentblue font-mono font-bold text-lg bg-blue-50 px-2 py-1 rounded border border-blue-100 w-auto inline-block">${cmd.cmd}</code>
+                        <span class="text-xs font-medium px-2 py-1 rounded border ${getLevelColor(cmd.level)}">${cmd.level}</span>
+                    </div>
+                    <p class="text-warmtext flex-grow text-sm leading-relaxed">${cmd.desc}</p>
+                    <div class="mt-4 flex items-center justify-between border-t border-gray-100 pt-3">
+                        <span class="text-xs text-warmmuted bg-gray-100 px-2 py-1 rounded uppercase tracking-wider">Area: ${cmd.stage}</span>
+                        <span class="text-xs font-bold ${cmd.risk > 7 ? 'text-red-500' : (cmd.risk > 3 ? 'text-yellow-600' : 'text-green-600')}">
+                            Risk: ${cmd.risk}/10
+                        </span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderExplorer() {
+            const grid = document.getElementById('full-explorer-grid');
+            const noResults = document.getElementById('no-results');
+            const searchInput = document.getElementById('searchInput').value.toLowerCase();
+            
+            grid.innerHTML = '';
+            
+            let filtered = commands.filter(c => {
+                const matchesSearch = c.cmd.toLowerCase().includes(searchInput) || 
+                                      c.desc.toLowerCase().includes(searchInput) ||
+                                      c.tags.includes(searchInput);
+                const matchesLevel = currentLevelFilter === 'all' || c.level === currentLevelFilter;
+                return matchesSearch && matchesLevel;
+            });
+
+            if(filtered.length === 0) {
+                grid.classList.add('hidden');
+                noResults.classList.remove('hidden');
+            } else {
+                grid.classList.remove('hidden');
+                noResults.classList.add('hidden');
+                filtered.forEach(c => {
+                    grid.innerHTML += createCommandCard(c);
+                });
+            }
+        }
+
+        function setupFlowInteractions() {
+            const nodes = document.querySelectorAll('.flow-node');
+            const resultsContainer = document.getElementById('flow-results-container');
+            const indicator = document.getElementById('flow-indicator');
+
+            nodes.forEach(node => {
+                node.addEventListener('click', () => {
+                    nodes.forEach(n => n.classList.remove('flow-active'));
+                    node.classList.add('flow-active');
+                    
+                    const targetStage = node.getAttribute('data-filter');
+                    
+                    const stageNames = {
+                        workspace: 'Working Directory',
+                        staging: 'Staging Area',
+                        local: 'Local Repository',
+                        remote: 'Remote Repository'
+                    };
+                    
+                    indicator.innerHTML = `Showing commands primarily affecting the <strong>${stageNames[targetStage]}</strong>.`;
+                    indicator.className = 'mt-6 p-4 bg-blue-50 text-blue-800 rounded text-sm text-center font-medium border border-blue-200';
+
+                    const filtered = commands.filter(c => c.stage === targetStage);
+                    resultsContainer.innerHTML = '';
+                    filtered.forEach(c => {
+                        resultsContainer.innerHTML += createCommandCard(c);
+                    });
+                });
+            });
+            
+            nodes[0].click();
+        }
+
+        function setupTabs() {
+            const buttons = document.querySelectorAll('#main-nav button');
+            const sections = ['section-flow', 'section-explorer', 'section-risk'];
+
+            buttons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    buttons.forEach(b => {
+                        b.classList.remove('tab-active');
+                        b.classList.add('tab-inactive');
+                    });
+                    
+                    btn.classList.add('tab-active');
+                    btn.classList.remove('tab-inactive');
+
+                    const target = btn.getAttribute('data-target');
+                    currentActiveTab = target;
+
+                    sections.forEach(sec => {
+                        document.getElementById(sec).classList.add('hidden');
+                    });
+                    document.getElementById(target).classList.remove('hidden');
+
+                    if(target === 'section-risk') {
+                        initChart();
+                    }
+                });
+            });
+        }
+
+        function setupFilters() {
+            document.getElementById('searchInput').addEventListener('input', renderExplorer);
+            
+            const filterBtns = document.querySelectorAll('.filter-btn');
+            filterBtns.forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    filterBtns.forEach(b => {
+                        b.classList.remove('bg-gray-800', 'text-white');
+                        b.classList.add('bg-gray-200', 'text-gray-700');
+                    });
+                    
+                    e.target.classList.remove('bg-gray-200', 'text-gray-700');
+                    e.target.classList.add('bg-gray-800', 'text-white');
+                    
+                    currentLevelFilter = e.target.getAttribute('data-level');
+                    renderExplorer();
+                });
+            });
+        }
+
+        function initChart() {
+            if (riskChartInstance) return; 
+
+            const ctx = document.getElementById('riskChart').getContext('2d');
+            
+            const dataBasic = commands.filter(c => c.level === 'Basic' || c.level === 'Intermediate').map(c => ({
+                x: c.freq,
+                y: c.risk,
+                r: 12,
+                label: c.cmd
+            }));
+
+            const dataPro = commands.filter(c => c.level === 'Pro').map(c => ({
+                x: c.freq,
+                y: c.risk,
+                r: 14,
+                label: c.cmd
+            }));
+
+            riskChartInstance = new Chart(ctx, {
+                type: 'bubble',
+                data: {
+                    datasets: [
+                        {
+                            label: 'Basic / Safe',
+                            data: dataBasic,
+                            backgroundColor: 'rgba(56, 161, 105, 0.6)',
+                            borderColor: 'rgba(56, 161, 105, 1)',
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'Pro / Destructive',
+                            data: dataPro,
+                            backgroundColor: 'rgba(221, 107, 32, 0.6)',
+                            borderColor: 'rgba(221, 107, 32, 1)',
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top' },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const item = context.raw;
+                                    return `${item.label} (Freq: ${item.x}, Risk: ${item.y}/10)`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: { display: true, text: 'Frequency of Use (1=Rare, 10=Daily)', font: {weight: 'bold'} },
+                            min: 0,
+                            max: 11
+                        },
+                        y: {
+                            title: { display: true, text: 'Risk of Data Loss / History Rewrite (1=Safe, 10=Dangerous)', font: {weight: 'bold'} },
+                            min: 0,
+                            max: 11
+                        }
+                    }
+                }
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            setupTabs();
+            setupFlowInteractions();
+            setupFilters();
+            renderExplorer();
+        });
+    </script>
 </body>
 </html>
-"""
-
-# Output path
-output_pdf_path = "git-cmd-snippets-adrian.pdf"
-
-# Generate the PDF
-HTML(string=html_content).write_pdf(output_pdf_path)
